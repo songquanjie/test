@@ -9,6 +9,7 @@ output/
 outputs/
 *.docx
 *.json
+!results/statistics.json
 *.jsonl
 *.sqlite*
 *.db*

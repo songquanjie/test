@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sqlite3
 import sys
@@ -19,6 +20,11 @@ def parser() -> argparse.ArgumentParser:
         "--work", type=Path, default=Path(".examkit"), help="工作目录，默认 .examkit"
     )
     commands = root.add_subparsers(required=True, dest="cmd")
+    demo = commands.add_parser("demo", help="用内置的虚构样本离线验证导出流程")
+    demo.add_argument("--json", action="store_true", help="仅输出可比对的统计数据")
+    inspect = commands.add_parser("inspect", help="只读核对输入题包，输出汇总数量")
+    inspect.add_argument("--input", type=Path, required=True)
+    inspect.add_argument("--json", action="store_true", help="仅输出汇总数据")
     start = commands.add_parser("init", help="导入一份新参赛包")
     start.add_argument(
         "--input", type=Path, required=True, help="包含题目、答案模板、参赛包的目录"
@@ -113,6 +119,12 @@ def review(store: Workspace, key: str | None) -> None:
 
 
 def run(args: argparse.Namespace) -> None:
+    if args.cmd in {"demo", "inspect"}:
+        from .reports import demo_report, inspect_pack, render
+
+        result = demo_report() if args.cmd == "demo" else inspect_pack(args.input)
+        print(json.dumps(result, ensure_ascii=False, indent=2) if args.json else render(result))
+        return
     if args.cmd == "init":
         n = initialize(args.input, args.work, args.name)
         print(f"导入成功，共 {n} 题。已有答案按草稿处理。")

@@ -1,8 +1,34 @@
 # ExamKit · 答卷复核助手
 
-用 Python 在本地读取 Word 或 JSON 题包，逐题录入、复核、保存进度，最后按模板导出一份 JSON 答卷。默认离线运行，API Key 可以留空。安装阶段需要获取 Python 依赖。
+[![跨平台测试状态](https://github.com/songquanjie/test/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/songquanjie/test/actions/workflows/tests.yml)
 
-**职责范围**　工具检查题包和答卷结构，提示题意可能含糊、矛盾或缺少材料的地方。每条答案都由使用者提供并确认。程序不会自动生成或执行 FOFA 查询，不访问题目里的链接，不代替比赛平台评分或提交答卷。
+用 Python 读取 Word 或 JSON 题包，在本地逐题复核并导出答卷。复核助手可提示题意模糊、条件冲突或材料不足。答案由使用者填写和确认，程序不会自动生成或执行 FOFA 查询，也不会向比赛网站提交文件。
+
+## 评审速览
+
+**正式笔试**　已核对题包和模板。当前没有可核实的正式答卷、提交回执、平台得分或排名。下表分别列出输入检查和工程验证结果。
+
+| 验证内容 | 实测结果 | 核查方式 |
+| --- | --- | --- |
+| 正式题包与原始模板 | 100 道题，100 个题号一一匹配，原始模板为空 | [汇总数据](results/statistics.json) |
+| 离线导出与恢复 | 100 条虚构记录全部读回一致，未确认的修改被拦截 | [演示输出](results/execution.md) |
+| 模型接口 | 一次普通图书问题分类成功，耗时 1.41 秒 | [评估条件](docs/evaluation.md) |
+| 自动化测试 | 本地 32 项通过，覆盖读写、复核、接口异常和数据保护 | [查看跨平台运行记录](https://github.com/songquanjie/test/actions/workflows/tests.yml) |
+
+[结果汇总](results/summary.md) · [实现说明](docs/implementation.md) · [评估方法](docs/evaluation.md)
+
+### 无密钥复现
+
+在 Python 3.11 或 3.12 的独立环境中进入仓库根目录，执行以下命令。首次安装需要下载依赖。演示使用临时目录中的虚构图书数据，无需参赛材料、账号或网络连接。
+
+```shell
+python -m pip install .
+python -m examkit demo
+```
+
+![离线演示输出。100 条预填图书样本读回一致，未确认的修改没有覆盖原文件。](results/screenshots/execution.png)
+
+如需逐项比对，运行 `python -m examkit demo --json`，并与 [statistics.json](results/statistics.json) 的 `demo` 字段比较。每次推送均自动执行这项比对。
 
 ## 快速开始
 
@@ -35,13 +61,14 @@ Word 文档中的 JSON 必须位于正文段落。程序不执行文档中的指
 
 ```powershell
 $pack = Join-Path ([Environment]::GetFolderPath("Desktop")) "笔试"
+& $python -m examkit inspect --input $pack
 & $python -m examkit init --input $pack
 & $python -m examkit name "你的选手名称"
 & $python -m examkit status --pending
 & $python -m examkit review
 ```
 
-进入复核后使用下列按键。保存草稿和确认是两个独立动作。
+`inspect` 仅读取输入文件并显示汇总数量，不创建工作库。之后用 `init` 初始化，用 `review` 进入复核。保存草稿和确认是两个独立动作。
 
 | 按键 | 操作 |
 | --- | --- |
@@ -84,7 +111,7 @@ $id = "T001"
 
 ```powershell
 & $python -m pip install ".[ai]"
-Copy-Item -LiteralPath .env.example -Destination .env
+if (-not (Test-Path -LiteralPath .env)) { Copy-Item -LiteralPath .env.example -Destination .env }
 ```
 
 首次配置时复制一次即可。用本地文本编辑器打开 `.env`，填写以下三项。进程环境变量优先于文件。请不要将密钥粘贴到命令、聊天或提交记录中。

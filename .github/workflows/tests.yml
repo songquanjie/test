@@ -29,3 +29,7 @@ jobs:
           python -m ruff format --check .
       - name: Run tests with simulated model responses
         run: python -m pytest
+      - name: Verify the published demo results
+        env:
+          PYTHONUTF8: "1"
+        run: python -m examkit demo
